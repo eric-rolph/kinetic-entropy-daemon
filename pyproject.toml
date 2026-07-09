@@ -1,0 +1,17 @@
+[project]
+name = "kinetic-entropy-daemon"
+version = "0.1.0"
+description = "Linux webcam optical-flow entropy collector with conservative RNDADDENTROPY injection."
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [{ name = "Eric Rolph" }]
+dependencies = [
+  "opencv-python>=5.0.0; platform_system == 'Linux'",
+  "numpy>=1.26",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
+addopts = "-q"
