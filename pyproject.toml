@@ -1,6 +1,6 @@
 [project]
 name = "kinetic-entropy-daemon"
-version = "0.1.0"
+version = "1.0.0"
 description = "Linux webcam optical-flow entropy collector with conservative RNDADDENTROPY injection."
 readme = "README.md"
 requires-python = ">=3.10"

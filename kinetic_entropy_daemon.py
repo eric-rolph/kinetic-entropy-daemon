@@ -353,7 +353,7 @@ def process_camera_stream(args: argparse.Namespace, stop_event: threading.Event)
 
     flow_engine = create_optical_flow_engine(cv2, args.algorithm)
     frame_counter = 0
-    last_injection = 0.0
+    last_injection: Optional[float] = None
     injections = 0
 
     try:
@@ -396,7 +396,7 @@ def process_camera_stream(args: argparse.Namespace, stop_event: threading.Event)
                         continue
 
                     now = time.monotonic()
-                    if now - last_injection < args.inject_interval:
+                    if last_injection is not None and now - last_injection < args.inject_interval:
                         continue
 
                     digest = hash_motion_bytes(
@@ -444,6 +444,8 @@ def process_camera_stream(args: argparse.Namespace, stop_event: threading.Event)
 def validate_args(args: argparse.Namespace) -> None:
     if args.width <= 0 or args.height <= 0:
         raise ValueError("width and height must be positive")
+    if args.fps < 0:
+        raise ValueError("fps must be non-negative")
     if args.min_vectors < 1:
         raise ValueError("min-vectors must be at least 1")
     if args.motion_threshold < 0:
