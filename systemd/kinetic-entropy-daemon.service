@@ -1,0 +1,62 @@
+[Unit]
+Description=Kinetic Entropy Daemon
+Documentation=https://github.com/eric-rolph/kinetic-entropy-daemon
+Wants=modprobe@videodev.service
+After=local-fs.target systemd-udevd.service modprobe@videodev.service
+
+[Service]
+Type=simple
+WorkingDirectory=/opt/kinetic-entropy-daemon
+Environment=PYTHONUNBUFFERED=1
+# Run in foreground (do not pass --daemonize under Type=simple).
+ExecStart=/opt/kinetic-entropy-daemon/.venv/bin/python /opt/kinetic-entropy-daemon/kinetic_entropy_daemon.py --device /dev/video0 --random-device /dev/random --algorithm auto --motion-threshold 1.5 --min-vectors 256 --entropy-bits 64 --min-frame-std 2.0 --max-stalled-frames 30 --min-motion-entropy 1.5
+Restart=on-failure
+RestartSec=5
+SyslogIdentifier=kinetic-entropy-daemon
+
+# Least-privilege identity: ephemeral unprivileged user with only CAP_SYS_ADMIN
+# (required by the Linux kernel for the RNDADDENTROPY ioctl on /dev/random)
+# and the video group (for V4L2 camera access).
+DynamicUser=yes
+SupplementaryGroups=video
+CapabilityBoundingSet=CAP_SYS_ADMIN
+AmbientCapabilities=CAP_SYS_ADMIN
+NoNewPrivileges=yes
+UMask=0077
+
+# Filesystem, network, and kernel sandboxing
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateNetwork=yes
+ProtectKernelModules=yes
+ProtectKernelTunables=yes
+ProtectKernelLogs=yes
+ProtectControlGroups=yes
+ProtectClock=yes
+ProtectHostname=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_UNIX
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+SystemCallArchitectures=native
+SystemCallFilter=@system-service
+SystemCallFilter=~@mount @swap @reboot @module @raw-io @obsolete @debug @cpu-emulation
+
+# Restrict device access strictly to V4L2 video character devices and /dev/random.
+# V4L2 nodes require /dev visibility (PrivateDevices=no) and are confined by
+# DevicePolicy=closed; char-video4linux supports boot-time USB enumeration and
+# hotplug reconnects even if /dev/video0 is not yet present.
+# Note: V4L2 VIDIOC_* ioctls require O_RDWR.
+PrivateDevices=no
+DevicePolicy=closed
+DeviceAllow=char-video4linux rw
+DeviceAllow=/dev/random rw
+
+# Keep disabled by default for OpenCV/NumPy/libffi compatibility on builds that
+# require W+X mappings; tighten to yes in a drop-in override if your build supports it.
+MemoryDenyWriteExecute=no
+
+[Install]
+WantedBy=multi-user.target
